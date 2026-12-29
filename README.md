@@ -1,0 +1,114 @@
+# omnictl
+
+A tiny Go CLI for poking at your router from the terminal. Right now it speaks Huawei EG8041V5 web admin pages, and the driver layout leaves room for other vendors later. It uses only the Go standard library, so the build has zero external dependencies and produces one static binary you can copy to macOS, Linux, or Windows.
+
+## What it can do
+
+- List devices connected to the router, with IP, MAC, port, and online status.
+- Clear all LAN and WLAN MAC filter entries with `unblock-all`.
+- Reboot the router without wiping its config.
+- Load credentials from a local env file, or ask for them when something is missing.
+- Pick a vendor with `connect <vendor>`, so new drivers can plug in without changing the command shape.
+
+The TP-Link driver is stubbed out for now. It returns "not implemented yet" rather than pretending to work.
+
+## Build
+
+You need Go 1.21 or newer.
+
+```bash
+cd omnictl
+make build
+```
+
+That writes `./omnictl`. A plain `go build` works too:
+
+```bash
+go build -o omnictl ./cmd/netctl/main.go
+```
+
+Want a binary for another OS? Go cross-compiles without extra tools:
+
+```bash
+GOOS=windows GOARCH=amd64 go build -o omnictl.exe ./cmd/netctl/main.go
+GOOS=linux   GOARCH=amd64 go build -o omnictl     ./cmd/netctl/main.go
+```
+
+## Configuration
+
+Put router credentials in `.env.local` in the directory where you run the command. Use `key:value` lines:
+
+```text
+HUAWEI_USER:admin
+HUAWEI_PASS:secret
+HUAWEI_URL:http://192.168.18.1
+```
+
+For Huawei, the older `user:`, `pass:`, and `url:` keys also work. The URL defaults to `http://192.168.18.1` when unset.
+
+Need a different env file? Point `OMNICTL_ENV` at it:
+
+```bash
+OMNICTL_ENV=../.env.local ./omnictl connect huawei status
+```
+
+If `user` or `pass` is still empty, omnictl prompts for the missing value on stdin.
+
+Keep `.env.local` out of git. The repo's `.gitignore` already ignores it.
+
+## Usage
+
+```bash
+./omnictl connect huawei status
+./omnictl connect huawei unblock-all
+./omnictl connect huawei restart        # asks for confirmation
+./omnictl connect huawei restart --yes  # skips the prompt
+```
+
+The command shape is:
+
+```text
+omnictl connect <vendor> <command> [args...]
+```
+
+Available commands for `huawei`:
+
+| Command | What it does |
+| --- | --- |
+| `status` | Logs in and prints the connected device table. |
+| `unblock-all` | Removes every LAN and WLAN MAC filter entry. |
+| `restart` | Sends a reboot command. Add `--yes` to skip the prompt. |
+
+`status` is read-only. `unblock-all` and `restart` change the router, so use them on purpose.
+
+## Project layout
+
+```text
+cmd/netctl/main.go             CLI entrypoint and command dispatch
+internal/config/env.go         .env.local loader and interactive prompt fallback
+internal/drivers/router.go     Device struct and RouterInterface contract
+internal/drivers/huawei.go     Huawei EG8041V5 driver
+internal/drivers/tplink.go     TP-Link placeholder driver
+docs/ARCHITECTURE.md           Design notes and how to add a vendor
+AGENTS.md                      Rules for coding agents working in this repo
+CLAUDE.md                      Pointer to AGENTS.md for Claude-based agents
+Makefile                       build and clean targets
+```
+
+## Development
+
+```bash
+go test ./...
+go vet ./...
+make build
+```
+
+There are no tests yet. If you add parsing or branching logic, add one small test that fails when the logic breaks.
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the request flow, driver contract, and the steps for adding another router vendor. If you're an AI agent, read [AGENTS.md](AGENTS.md) first.
+
+## Contributing and license
+
+Pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening one. For security issues, check [SECURITY.md](SECURITY.md).
+
+MIT licensed. See [LICENSE](LICENSE).
