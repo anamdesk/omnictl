@@ -6,9 +6,10 @@ omnictl is a single-binary CLI that logs into router admin pages over HTTP and r
 
 ```text
 argv
-  └─ cmd/netctl/main.go
+  └─ cmd/omnictl/main.go
        ├─ help / --help / -h      -> printHelp()
        ├─ drivers                 -> printDrivers()
+       ├─ version / --version / -v -> printVersion()
        └─ connect <target> <cmd> [args...]
             ├─ resolve target (huawei -> huawei-eg8041v5 alias)
             ├─ config.LoadEnv(envTarget, envPath)
@@ -23,7 +24,7 @@ argv
 
 ## Targets
 
-Targets are versioned driver names, not generic vendor names. The current list lives in `availableDrivers` inside `cmd/netctl/main.go`:
+Targets are versioned driver names, not generic vendor names. The current list lives in `availableDrivers` inside `cmd/omnictl/main.go`:
 
 | Target | Model | Status | Env prefix |
 | --- | --- | --- | --- |
@@ -43,7 +44,7 @@ Users can inspect this list at runtime:
 
 | Path | Job |
 | --- | --- |
-| `cmd/netctl/main.go` | CLI entrypoint. Parses args, prints help/drivers, loads config, picks a driver, calls `Login`, dispatches the command. |
+| `cmd/omnictl/main.go` | CLI entrypoint. Parses args, prints help/drivers, loads config, picks a driver, calls `Login`, dispatches the command. |
 | `internal/config/env.go` | Reads colon-separated env files and falls back to interactive prompts. Also provides `RouterConfig`. |
 | `internal/drivers/router.go` | Shared `Device` struct and the `RouterInterface` every driver must satisfy. |
 | `internal/drivers/huawei.go` | Huawei EG8041V5 driver: token login, cookie session, device list, LAN/WLAN unblock-all, restart. |
@@ -93,8 +94,8 @@ The driver reads router HTML with regexes. That is brittle by nature, but the pa
 
 1. Add `internal/drivers/<model>.go` with a constructor like `NewVendorModelDriver(cfg config.RouterConfig)`.
 2. Implement every method in `RouterInterface`. If a method is not ready, return a clear error instead of a fake success.
-3. Add the target entry to `availableDrivers` in `cmd/netctl/main.go` (target name, model, status, env prefix).
-4. Add the matching case to the driver switch in `cmd/netctl/main.go`.
+3. Add the target entry to `availableDrivers` in `cmd/omnictl/main.go` (target name, model, status, env prefix).
+4. Add the matching case to the driver switch in `cmd/omnictl/main.go`.
 5. Make sure `config.LoadEnv` can read that target's credential prefix. `LoadEnv` currently uppercases the name passed to it and appends `_`, so `huawei-eg8041v5` works through the temporary `huawei` env target. When a second Huawei model lands, map each target to its own prefix such as `HUAWEI_EG8041V5_` and `HUAWEI_HG8245_` instead of sharing `HUAWEI_`.
 6. Add at least one test for the tricky part: login payload, response parsing, or target matching.
 

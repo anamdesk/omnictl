@@ -28,4 +28,4 @@ jobs:
         run: go test ./...
 
       - name: Build
-        run: go build -ldflags="-s -w" -o omnictl ./cmd/netctl/main.go
+        run: go build -ldflags="-s -w -X main.version=ci" -o omnictl ./cmd/omnictl

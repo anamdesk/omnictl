@@ -11,12 +11,12 @@ This repo holds `omnictl`, a small Go CLI for managing routers from the terminal
 4. **Soft Modularity Targets:** Aim for 200–300 LOC per active code file.
 
 ### 1. Hard Rules (Mandatory)
-- **Max File Size (500 LOC):** Active logic (`internal/**/*.go`), entrypoints (`cmd/netctl/main.go`), and CLI/output files MUST NOT exceed 500 lines. Before adding new features to a file >= 500 lines, STOP and propose a split plan first. Current baseline has no files over 500 lines; `internal/drivers/huawei.go` sits at roughly 298 lines, so treat it as near the soft cap.
-- **Thin Entrypoints & UI (Max 250 LOC):** Keep business logic, HTTP flows, and device parsing out of entrypoints/controllers (`cmd/netctl/main.go`) and CLI output helpers. Extract core logic into `internal/config/`, `internal/drivers/`, or a new `internal/<job>/` package when it earns its own file. The entrypoint is currently around 150 LOC; keep it <= 250 LOC.
+- **Max File Size (500 LOC):** Active logic (`internal/**/*.go`), entrypoints (`cmd/omnictl/main.go`), and CLI/output files MUST NOT exceed 500 lines. Before adding new features to a file >= 500 lines, STOP and propose a split plan first. Current baseline has no files over 500 lines; `internal/drivers/huawei.go` sits at roughly 298 lines, so treat it as near the soft cap.
+- **Thin Entrypoints & UI (Max 250 LOC):** Keep business logic, HTTP flows, and device parsing out of entrypoints/controllers (`cmd/omnictl/main.go`) and CLI output helpers. Extract core logic into `internal/config/`, `internal/drivers/`, or a new `internal/<job>/` package when it earns its own file. The entrypoint is currently around 150 LOC; keep it <= 250 LOC.
 - **No Code Truncation:** NEVER output placeholders like `// ... existing code ...` or `# ... rest of logic ...` when rewriting files. Always provide complete, runnable code.
 - **Scope Guard (Bugfix & Legacy Exception):** No existing legacy files exceed 500 LOC as of the Dec 2026 audit. If one appears later: when fixing a minor bug (< 15 lines changed) in an existing file > 500 LOC, fix the bug directly WITHOUT refactoring the whole file unless explicitly asked.
 - **Standard Library Only:** Keep zero third-party Go modules unless the user explicitly approves one. Do not add a dependency for something `net/http`, `encoding/base64`, `encoding/json`, `regexp`, or the standard library already covers.
-- **Stable Driver Contract:** Every vendor driver must satisfy `drivers.RouterInterface` in `internal/drivers/router.go`. Keep existing methods working for callers in `cmd/netctl/main.go` unless the user asks to change the contract.
+- **Stable Driver Contract:** Every vendor driver must satisfy `drivers.RouterInterface` in `internal/drivers/router.go`. Keep existing methods working for callers in `cmd/omnictl/main.go` unless the user asks to change the contract.
 - **Secrets Stay Out of Git:** Never hardcode router credentials, print passwords, or commit `.env.local`. Read config through `internal/config/env.go` and respect `OMNICTL_ENV`.
 - **Safe Destructive Commands:** Do not run `unblock-all`, `restart`, or any live router mutation against a real router unless the user explicitly asks for it. Read-only `status` checks are fine when a router is reachable.
 
@@ -67,20 +67,24 @@ The CLI shape is `omnictl connect <target> <command> [args...]`. Targets are ver
 
 ```text
 omnictl/
-├── cmd/netctl/main.go        # Arg parsing, config load, driver choice, command dispatch
+├── cmd/omnictl/main.go        # Arg parsing, version, config load, driver choice, command dispatch
 ├── internal/config/env.go    # .env.local parser + interactive credential fallback
 ├── internal/drivers/router.go  # Device struct + RouterInterface contract
 ├── internal/drivers/huawei.go  # Huawei login/session, device list, unblock-all, restart
 ├── internal/drivers/tplink.go  # TP-Link placeholder; every method returns "not implemented yet"
-├── docs/ARCHITECTURE.md      # Design notes, flow, and how to add a vendor driver
-├── Makefile                  # build / clean targets
-├── go.mod                    # module omnictl, Go 1.21
+├── docs/ARCHITECTURE.md      # Design notes, flow, and how to add a driver
+├── docs/RELEASING.md         # Tag, changelog, and release workflow notes
+├── CHANGELOG.md              # Version history
+├── .github/workflows/ci.yml  # Format, vet, test, build on pushes and PRs
+├── .github/workflows/release.yml  # Tag-triggered cross-platform release archives
+├── Makefile                  # build / test / fmt / clean targets
+├── go.mod                    # module github.com/anamdesk/omnictl, Go 1.21
 ├── README.md                 # User guide
 ├── AGENTS.md                 # Agent rules (all models)
 └── CLAUDE.md                 # Claude entrypoint: imports @AGENTS.md
 ```
 
-Request flow in one line: `main.go` handles `help` and `drivers` early, otherwise loads config from `.env.local` or stdin, resolves the versioned target name, calls `Login()`, then dispatches the requested command through `RouterInterface`.
+Request flow in one line: `main.go` handles `help`, `drivers`, and `version` early; otherwise it loads config from `.env.local` or stdin, resolves the versioned target name, calls `Login()`, then dispatches the requested command through `RouterInterface`.
 
 ## Commands & Recipes
 
@@ -88,7 +92,8 @@ Request flow in one line: `main.go` handles `help` and `drivers` early, otherwis
 cd omnictl
 
 make build                                   # build stripped binary ./omnictl
-go build -o omnictl ./cmd/netctl/main.go     # plain build
+make build VERSION=v0.1.0                    # inject version string
+go build -o omnictl ./cmd/omnictl            # plain build
 go test ./...                                # run tests (none yet)
 go vet ./...                                 # static checks
 make clean                                   # remove ./omnictl

@@ -13,9 +13,17 @@ A tiny Go CLI for poking at your router from the terminal. Right now it speaks H
 
 The TP-Link driver is stubbed out for now. It returns "not implemented yet" rather than pretending to work.
 
-## Build
+## Install and build
 
 You need Go 1.21 or newer.
+
+Install straight from the module path:
+
+```bash
+go install github.com/anamdesk/omnictl/cmd/omnictl@latest
+```
+
+Or build from source:
 
 ```bash
 cd omnictl
@@ -25,14 +33,22 @@ make build
 That writes `./omnictl`. A plain `go build` works too:
 
 ```bash
-go build -o omnictl ./cmd/netctl/main.go
+go build -o omnictl ./cmd/omnictl
 ```
+
+Check the version:
+
+```bash
+./omnictl version
+```
+
+Release builds inject the tag, so `make build VERSION=v0.1.0` prints `omnictl v0.1.0`. Prebuilt archives are attached to GitHub Releases.
 
 Want a binary for another OS? Go cross-compiles without extra tools:
 
 ```bash
-GOOS=windows GOARCH=amd64 go build -o omnictl.exe ./cmd/netctl/main.go
-GOOS=linux   GOARCH=amd64 go build -o omnictl     ./cmd/netctl/main.go
+GOOS=windows GOARCH=amd64 go build -o omnictl.exe ./cmd/omnictl
+GOOS=linux   GOARCH=amd64 go build -o omnictl     ./cmd/omnictl
 ```
 
 ## Configuration
@@ -62,6 +78,7 @@ Keep `.env.local` out of git. The repo's `.gitignore` already ignores it.
 ```bash
 ./omnictl drivers
 ./omnictl help
+./omnictl version
 ./omnictl connect huawei-eg8041v5 status
 ./omnictl connect huawei-eg8041v5 unblock-all
 ./omnictl connect huawei-eg8041v5 restart        # asks for confirmation
@@ -102,15 +119,17 @@ Available commands for `huawei-eg8041v5`:
 ## Project layout
 
 ```text
-cmd/netctl/main.go             CLI entrypoint and command dispatch
+cmd/omnictl/main.go            CLI entrypoint and command dispatch
 internal/config/env.go         .env.local loader and interactive prompt fallback
 internal/drivers/router.go     Device struct and RouterInterface contract
 internal/drivers/huawei.go     Huawei EG8041V5 driver
 internal/drivers/tplink.go     TP-Link placeholder driver
-docs/ARCHITECTURE.md           Design notes and how to add a vendor
+docs/ARCHITECTURE.md           Design notes and how to add a driver
+docs/RELEASING.md              Versioning and release process
+CHANGELOG.md                   Version history
 AGENTS.md                      Rules for coding agents working in this repo
 CLAUDE.md                      Pointer to AGENTS.md for Claude-based agents
-Makefile                       build and clean targets
+Makefile                       build, test, fmt, and clean targets
 ```
 
 ## Development

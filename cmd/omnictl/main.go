@@ -3,11 +3,15 @@ package main
 import (
 	"fmt"
 	"os"
+	"runtime/debug"
 	"strings"
 
 	"github.com/anamdesk/omnictl/internal/config"
 	"github.com/anamdesk/omnictl/internal/drivers"
 )
+
+// version is set at build time with -ldflags "-X main.version=v0.1.0".
+var version = "dev"
 
 type driverInfo struct {
 	Target    string
@@ -31,10 +35,21 @@ func printDrivers() {
 	fmt.Println("The old \"huawei\" name still works as an alias, but prefer the explicit target.")
 }
 
+func printVersion() {
+	v := version
+	if v == "dev" {
+		if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" && info.Main.Version != "(devel)" {
+			v = info.Main.Version
+		}
+	}
+	fmt.Printf("omnictl %s\n", v)
+}
+
 func printHelp() {
 	fmt.Print(`Usage:
   omnictl help
   omnictl drivers
+  omnictl version
   omnictl connect <target> <command> [args...]
 
 Targets:
@@ -44,12 +59,14 @@ Targets:
 	}
 	fmt.Print(`
 Commands:
+  version      Show omnictl version
   status       Show router status and device table
   unblock-all  Clear all LAN and WLAN blocking rules
   restart      Reboot the router
 
 Examples:
   omnictl drivers
+  omnictl version
   omnictl connect huawei-eg8041v5 status
   omnictl connect huawei-eg8041v5 unblock-all
   omnictl connect huawei-eg8041v5 restart --yes
@@ -69,6 +86,9 @@ func main() {
 		return
 	case "drivers":
 		printDrivers()
+		return
+	case "version", "--version", "-v":
+		printVersion()
 		return
 	}
 
