@@ -8,7 +8,8 @@ A tiny Go CLI for poking at your router from the terminal. Right now it speaks H
 - Clear all LAN and WLAN MAC filter entries with `unblock-all`.
 - Reboot the router without wiping its config.
 - Load credentials from a local env file, or ask for them when something is missing.
-- Pick a vendor with `connect <vendor>`, so new drivers can plug in without changing the command shape.
+- Pick a versioned driver target with `connect <target>`, so new router models can plug in without changing the command shape.
+- Show built-in usage with `omnictl help` and the available targets with `omnictl drivers`.
 
 The TP-Link driver is stubbed out for now. It returns "not implemented yet" rather than pretending to work.
 
@@ -49,7 +50,7 @@ For Huawei, the older `user:`, `pass:`, and `url:` keys also work. The URL defau
 Need a different env file? Point `OMNICTL_ENV` at it:
 
 ```bash
-OMNICTL_ENV=../.env.local ./omnictl connect huawei status
+OMNICTL_ENV=../.env.local ./omnictl connect huawei-eg8041v5 status
 ```
 
 If `user` or `pass` is still empty, omnictl prompts for the missing value on stdin.

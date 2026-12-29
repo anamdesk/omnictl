@@ -7,30 +7,51 @@ omnictl is a single-binary CLI that logs into router admin pages over HTTP and r
 ```text
 argv
   └─ cmd/netctl/main.go
-       ├─ parse: connect <vendor> <command> [args...]
-       ├─ config.LoadEnv(vendor, envPath)
-       │    ├─ read OMNICTL_ENV or .env.local
-       │    └─ prompt on stdin for missing user/pass
-       ├─ pick driver by vendor name
-       ├─ driver.Login()
-       └─ dispatch: status | unblock-all | restart
+       ├─ help / --help / -h      -> printHelp()
+       ├─ drivers                 -> printDrivers()
+       └─ connect <target> <cmd> [args...]
+            ├─ resolve target (huawei -> huawei-eg8041v5 alias)
+            ├─ config.LoadEnv(envTarget, envPath)
+            │    ├─ read OMNICTL_ENV or .env.local
+            │    └─ prompt on stdin for missing user/pass
+            ├─ pick driver by target name
+            ├─ driver.Login()
+            └─ dispatch: status | unblock-all | restart
 ```
 
-`main.go` owns argument parsing, vendor selection, and error-to-exit-code handling. It does not parse router HTML or build endpoint-specific payloads. Those jobs live in the driver.
+`main.go` owns argument parsing, target selection, help text, and error-to-exit-code handling. It does not parse router HTML or build endpoint-specific payloads. Those jobs live in the driver.
+
+## Targets
+
+Targets are versioned driver names, not generic vendor names. The current list lives in `availableDrivers` inside `cmd/netctl/main.go`:
+
+| Target | Model | Status | Env prefix |
+| --- | --- | --- | --- |
+| `huawei-eg8041v5` | Huawei EG8041V5 | supported | `HUAWEI_` |
+| `tplink` | TP-Link | placeholder | `TPLINK_` |
+
+`huawei` still works as an alias for `huawei-eg8041v5`, but the CLI prints a note telling the user to pick the explicit target. New docs and scripts should use `huawei-eg8041v5`.
+
+Users can inspect this list at runtime:
+
+```bash
+./omnictl drivers
+./omnictl help
+```
 
 ## Packages
 
 | Path | Job |
 | --- | --- |
-| `cmd/netctl/main.go` | CLI entrypoint. Parses args, loads config, picks a driver, calls `Login`, dispatches the command. |
+| `cmd/netctl/main.go` | CLI entrypoint. Parses args, prints help/drivers, loads config, picks a driver, calls `Login`, dispatches the command. |
 | `internal/config/env.go` | Reads colon-separated env files and falls back to interactive prompts. Also provides `RouterConfig`. |
-| `internal/drivers/router.go` | Shared `Device` struct and the `RouterInterface` every vendor driver must satisfy. |
+| `internal/drivers/router.go` | Shared `Device` struct and the `RouterInterface` every driver must satisfy. |
 | `internal/drivers/huawei.go` | Huawei EG8041V5 driver: token login, cookie session, device list, LAN/WLAN unblock-all, restart. |
 | `internal/drivers/tplink.go` | Placeholder driver. All methods return "TP-Link driver not implemented yet". |
 
 ## Driver contract
 
-Every vendor driver implements `RouterInterface`:
+Every driver implements `RouterInterface`:
 
 ```go
 type RouterInterface interface {
@@ -46,7 +67,7 @@ type RouterInterface interface {
 
 Current CLI coverage:
 
-| Method | Huawei | Exposed by CLI? |
+| Method | Huawei EG8041V5 | Exposed by CLI? |
 | --- | --- | --- |
 | `Login` | Working | Always called before commands |
 | `GetStatus` | Working | Yes: `status` |
@@ -68,13 +89,13 @@ If you add a command to the CLI, update `printHelp` in `main.go` and the dispatc
 
 The driver reads router HTML with regexes. That is brittle by nature, but the pages are old embedded admin UIs and a full HTML parser dependency is not worth it for a handful of pages.
 
-## Adding another vendor
+## Adding another driver version
 
-1. Add `internal/drivers/<vendor>.go` with a constructor like `NewVendorDriver(cfg config.RouterConfig)`.
+1. Add `internal/drivers/<model>.go` with a constructor like `NewVendorModelDriver(cfg config.RouterConfig)`.
 2. Implement every method in `RouterInterface`. If a method is not ready, return a clear error instead of a fake success.
-3. Add the vendor case to the switch in `cmd/netctl/main.go`.
-4. Update the vendor list in `printHelp`.
-5. Add the credential prefix to the docs. `config.LoadEnv` looks for `<VENDOR>_USER`, `<VENDOR>_PASS`, and `<VENDOR>_URL` (uppercase vendor name plus underscore).
+3. Add the target entry to `availableDrivers` in `cmd/netctl/main.go` (target name, model, status, env prefix).
+4. Add the matching case to the driver switch in `cmd/netctl/main.go`.
+5. Make sure `config.LoadEnv` can read that target's credential prefix. `LoadEnv` currently uppercases the name passed to it and appends `_`, so `huawei-eg8041v5` works through the temporary `huawei` env target. When a second Huawei model lands, map each target to its own prefix such as `HUAWEI_EG8041V5_` and `HUAWEI_HG8245_` instead of sharing `HUAWEI_`.
 6. Add at least one test for the tricky part: login payload, response parsing, or target matching.
 
 Keep parsing, HTTP transport, and command actions in separate helpers once the file starts pushing 300 lines. See `../AGENTS.md` for the exact modularity limits.
@@ -84,5 +105,6 @@ Keep parsing, HTTP transport, and command actions in separate helpers once the f
 - No automated tests yet.
 - `block` and `unblock` are in the interface but not ported to the Huawei driver or CLI.
 - TP-Link driver is only a stub.
+- Huawei targets still share the `HUAWEI_` env prefix. Split it per target before adding a second Huawei model.
 - No JSON output mode yet. Everything prints human-readable text.
 - Credential parsing is simple `key:value` line splitting. Quotes, comments, and export syntax are not handled.

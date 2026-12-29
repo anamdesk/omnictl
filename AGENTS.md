@@ -12,7 +12,7 @@ This repo holds `omnictl`, a small Go CLI for managing routers from the terminal
 
 ### 1. Hard Rules (Mandatory)
 - **Max File Size (500 LOC):** Active logic (`internal/**/*.go`), entrypoints (`cmd/netctl/main.go`), and CLI/output files MUST NOT exceed 500 lines. Before adding new features to a file >= 500 lines, STOP and propose a split plan first. Current baseline has no files over 500 lines; `internal/drivers/huawei.go` sits at roughly 298 lines, so treat it as near the soft cap.
-- **Thin Entrypoints & UI (Max 250 LOC):** Keep business logic, HTTP flows, and device parsing out of entrypoints/controllers (`cmd/netctl/main.go`) and CLI output helpers. Extract core logic into `internal/config/`, `internal/drivers/`, or a new `internal/<job>/` package when it earns its own file. The entrypoint is currently under 100 LOC; keep it <= 250 LOC.
+- **Thin Entrypoints & UI (Max 250 LOC):** Keep business logic, HTTP flows, and device parsing out of entrypoints/controllers (`cmd/netctl/main.go`) and CLI output helpers. Extract core logic into `internal/config/`, `internal/drivers/`, or a new `internal/<job>/` package when it earns its own file. The entrypoint is currently around 150 LOC; keep it <= 250 LOC.
 - **No Code Truncation:** NEVER output placeholders like `// ... existing code ...` or `# ... rest of logic ...` when rewriting files. Always provide complete, runnable code.
 - **Scope Guard (Bugfix & Legacy Exception):** No existing legacy files exceed 500 LOC as of the Dec 2026 audit. If one appears later: when fixing a minor bug (< 15 lines changed) in an existing file > 500 LOC, fix the bug directly WITHOUT refactoring the whole file unless explicitly asked.
 - **Standard Library Only:** Keep zero third-party Go modules unless the user explicitly approves one. Do not add a dependency for something `net/http`, `encoding/base64`, `encoding/json`, `regexp`, or the standard library already covers.
@@ -80,7 +80,7 @@ omnictl/
 └── CLAUDE.md                 # Claude entrypoint: imports @AGENTS.md
 ```
 
-Request flow in one line: `main.go` loads config from `.env.local` or stdin, picks a driver by vendor name, calls `Login()`, then dispatches the requested command through `RouterInterface`.
+Request flow in one line: `main.go` handles `help` and `drivers` early, otherwise loads config from `.env.local` or stdin, resolves the versioned target name, calls `Login()`, then dispatches the requested command through `RouterInterface`.
 
 ## Commands & Recipes
 
