@@ -59,19 +59,36 @@ Keep `.env.local` out of git. The repo's `.gitignore` already ignores it.
 ## Usage
 
 ```bash
-./omnictl connect huawei status
-./omnictl connect huawei unblock-all
-./omnictl connect huawei restart        # asks for confirmation
-./omnictl connect huawei restart --yes  # skips the prompt
+./omnictl drivers
+./omnictl help
+./omnictl connect huawei-eg8041v5 status
+./omnictl connect huawei-eg8041v5 unblock-all
+./omnictl connect huawei-eg8041v5 restart        # asks for confirmation
+./omnictl connect huawei-eg8041v5 restart --yes  # skips the prompt
 ```
 
 The command shape is:
 
 ```text
-omnictl connect <vendor> <command> [args...]
+omnictl connect <target> <command> [args...]
 ```
 
-Available commands for `huawei`:
+Check what can run right now:
+
+```bash
+./omnictl drivers
+```
+
+Targets listed:
+
+| Target | Model | Status | Env prefix |
+| --- | --- | --- | --- |
+| `huawei-eg8041v5` | Huawei EG8041V5 | supported | `HUAWEI_` |
+| `tplink` | TP-Link | placeholder | `TPLINK_` |
+
+The old `huawei` name still works as an alias for `huawei-eg8041v5`, but the CLI prints a note telling you to use the explicit target. Good enough for old scripts; noisy enough that new scripts pick the clear name.
+
+Available commands for `huawei-eg8041v5`:
 
 | Command | What it does |
 | --- | --- |

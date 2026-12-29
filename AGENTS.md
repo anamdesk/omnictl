@@ -45,7 +45,7 @@ This repo holds `omnictl`, a small Go CLI for managing routers from the terminal
   ```
 - **Smoke Test Read-Only Path:** To check a real Huawei router without changing it:
   ```bash
-  OMNICTL_ENV=../.env.local ./omnictl connect huawei status
+  OMNICTL_ENV=../.env.local ./omnictl connect huawei-eg8041v5 status
   ```
 - **Tests:** There are no test files yet. When you add non-trivial branching, parsing, or credential logic, add one small table-driven test or `httptest` test that fails if the behavior breaks. Use only the standard library's `testing` package and friends.
 
@@ -54,12 +54,14 @@ This repo holds `omnictl`, a small Go CLI for managing routers from the terminal
 `omnictl` lets you run commands like:
 
 ```bash
-./omnictl connect huawei status
-./omnictl connect huawei unblock-all
-./omnictl connect huawei restart --yes
+omnictl drivers
+omnictl help
+./omnictl connect huawei-eg8041v5 status
+./omnictl connect huawei-eg8041v5 unblock-all
+./omnictl connect huawei-eg8041v5 restart --yes
 ```
 
-The CLI shape is `omnictl connect <vendor> <command> [args...]`. Vendors are lowercase names such as `huawei`. Right now the Huawei EG8041V5 driver is live. TP-Link is a stub, so treat it as a placeholder, not a finished driver.
+The CLI shape is `omnictl connect <target> <command> [args...]`. Targets are versioned driver names such as `huawei-eg8041v5`. The old `huawei` name still works as an alias for `huawei-eg8041v5`, but it prints a note asking for the explicit target. TP-Link is a stub, so treat it as a placeholder, not a finished driver.
 
 ## Architecture Map
 
@@ -95,10 +97,12 @@ make clean                                   # remove ./omnictl
 Run the CLI from `omnictl`:
 
 ```bash
-./omnictl connect huawei status
-./omnictl connect huawei unblock-all
-./omnictl connect huawei restart          # asks for confirmation
-./omnictl connect huawei restart --yes    # skips confirmation
+./omnictl drivers
+./omnictl help
+./omnictl connect huawei-eg8041v5 status
+./omnictl connect huawei-eg8041v5 unblock-all
+./omnictl connect huawei-eg8041v5 restart          # asks for confirmation
+./omnictl connect huawei-eg8041v5 restart --yes    # skips confirmation
 ```
 
 Config lookup order:

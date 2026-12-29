@@ -9,51 +9,106 @@ import (
 	"github.com/anamdesk/omnictl/internal/drivers"
 )
 
+type driverInfo struct {
+	Target    string
+	Model     string
+	Status    string
+	EnvPrefix string
+}
+
+var availableDrivers = []driverInfo{
+	{Target: "huawei-eg8041v5", Model: "Huawei EG8041V5", Status: "supported", EnvPrefix: "HUAWEI_"},
+	{Target: "tplink", Model: "TP-Link (placeholder)", Status: "not implemented", EnvPrefix: "TPLINK_"},
+}
+
+func printDrivers() {
+	fmt.Println("Available targets:")
+	fmt.Printf("  %-20s %-26s %-16s %s\n", "TARGET", "MODEL", "STATUS", "ENV PREFIX")
+	for _, d := range availableDrivers {
+		fmt.Printf("  %-20s %-26s %-16s %s\n", d.Target, d.Model, d.Status, d.EnvPrefix)
+	}
+	fmt.Println()
+	fmt.Println("The old \"huawei\" name still works as an alias, but prefer the explicit target.")
+}
+
 func printHelp() {
-	fmt.Print(`Usage: omnictl connect <vendor> <command> [args...]
+	fmt.Print(`Usage:
+  omnictl help
+  omnictl drivers
+  omnictl connect <target> <command> [args...]
 
-Vendors:
-  huawei       Huawei EG8041V5 router
-  tplink       TP-Link router (placeholder)
-
+Targets:
+`)
+	for _, d := range availableDrivers {
+		fmt.Printf("  %-20s %-26s %s\n", d.Target, d.Model, d.Status)
+	}
+	fmt.Print(`
 Commands:
   status       Show router status and device table
   unblock-all  Clear all LAN and WLAN blocking rules
   restart      Reboot the router
+
+Examples:
+  omnictl drivers
+  omnictl connect huawei-eg8041v5 status
+  omnictl connect huawei-eg8041v5 unblock-all
+  omnictl connect huawei-eg8041v5 restart --yes
 `)
 }
 
 func main() {
 	args := os.Args[1:]
-	if len(args) < 3 || args[0] != "connect" {
+	if len(args) == 0 {
 		printHelp()
 		os.Exit(1)
 	}
 
-	vendor := strings.ToLower(args[1])
+	switch args[0] {
+	case "help", "--help", "-h":
+		printHelp()
+		return
+	case "drivers":
+		printDrivers()
+		return
+	}
+
+	if args[0] != "connect" || len(args) < 3 {
+		printHelp()
+		os.Exit(1)
+	}
+
+	target := strings.ToLower(args[1])
 	cmd := strings.ToLower(args[2])
 	extraArgs := args[3:]
 
-	// Load config from .env.local or interactive prompt
+	// Keep the old generic name working, but make the selected model obvious.
+	envTarget := target
+	if target == "huawei" {
+		fmt.Fprintln(os.Stderr, `Note: "huawei" is an alias. Use "huawei-eg8041v5" so the model is explicit.`)
+		target = "huawei-eg8041v5"
+	}
+	if target == "huawei-eg8041v5" {
+		envTarget = "huawei"
+	}
+
 	envPath := os.Getenv("OMNICTL_ENV")
 	if envPath == "" {
 		envPath = ".env.local"
 	}
-	cfg, err := config.LoadEnv(vendor, envPath)
+	cfg, err := config.LoadEnv(envTarget, envPath)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Config error: %v\n", err)
 		os.Exit(1)
 	}
 
 	var router drivers.RouterInterface
-
-	switch vendor {
-	case "huawei":
+	switch target {
+	case "huawei-eg8041v5":
 		router, err = drivers.NewHuaweiDriver(cfg)
 	case "tplink":
 		router, err = drivers.NewTPLinkDriver(cfg)
 	default:
-		fmt.Fprintf(os.Stderr, "Unknown vendor: %s\n", vendor)
+		fmt.Fprintf(os.Stderr, "Unknown target: %s\nRun \"omnictl drivers\" to see available targets.\n", target)
 		os.Exit(1)
 	}
 
@@ -92,7 +147,7 @@ func main() {
 			os.Exit(1)
 		}
 	default:
-		fmt.Fprintf(os.Stderr, "Unknown command: %s\n", cmd)
+		fmt.Fprintf(os.Stderr, "Unknown command: %s\nRun \"omnictl help\" to see available commands.\n", cmd)
 		os.Exit(1)
 	}
 }
