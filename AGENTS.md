@@ -45,7 +45,7 @@ This repo holds `omnictl`, a small Go CLI for managing routers from the terminal
   ```
 - **Smoke Test Read-Only Path:** To check a real Huawei router without changing it:
   ```bash
-  OMNICTL_ENV=../.env.local ./omnictl connect huawei-eg8041v5 status
+  OMNICTL_ENV=/path/to/.env.local ./omnictl connect huawei-eg8041v5 status
   ```
 - **Tests:** Tests exist for env parsing and Huawei driver logic. When you add non-trivial branching, parsing, or credential logic, add one small table-driven test or `httptest` test that fails if the behavior breaks. Use only the standard library's `testing` package and friends.
 

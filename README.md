@@ -66,7 +66,7 @@ For Huawei, the older `user:`, `pass:`, and `url:` keys also work. The URL defau
 Need a different env file? Point `OMNICTL_ENV` at it:
 
 ```bash
-OMNICTL_ENV=../.env.local ./omnictl connect huawei-eg8041v5 status
+OMNICTL_ENV=/path/to/.env.local ./omnictl connect huawei-eg8041v5 status
 ```
 
 If `user` or `pass` is still empty, omnictl prompts for the missing value on stdin.
