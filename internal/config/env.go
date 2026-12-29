@@ -51,6 +51,7 @@ func LoadEnv(vendor string, envPath string) (RouterConfig, error) {
 	if cfg.URL == "" && strings.ToLower(vendor) == "huawei" {
 		cfg.URL = "http://192.168.18.1"
 	}
+	cfg.URL = strings.TrimRight(cfg.URL, "/")
 
 	reader := bufio.NewReader(os.Stdin)
 	if cfg.User == "" {

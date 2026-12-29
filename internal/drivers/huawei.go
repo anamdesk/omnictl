@@ -41,11 +41,17 @@ func (h *HuaweiDriver) getRandToken() (string, error) {
 		return "", err
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return "", fmt.Errorf("HTTP %s for /asp/GetRandCount.asp", resp.Status)
+	}
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return "", err
 	}
 	token := strings.TrimSpace(strings.ReplaceAll(string(body), "\uFEFF", ""))
+	if token == "" {
+		return "", fmt.Errorf("empty rand token")
+	}
 	return token, nil
 }
 
@@ -75,18 +81,9 @@ func (h *HuaweiDriver) Login() error {
 	defer resp.Body.Close()
 	io.Copy(io.Discard, resp.Body)
 
-	// Check if session cookie is set
+	// A successful login leaves at least one session cookie in the jar.
 	u, _ := url.Parse(h.cfg.URL)
-	cookies := h.jar.Cookies(u)
-	hasCookie := false
-	for _, c := range cookies {
-		if c.Name == "Cookie" || strings.Contains(c.Value, "sessionId") || len(cookies) > 0 {
-			hasCookie = true
-			break
-		}
-	}
-
-	if !hasCookie && len(cookies) == 0 {
+	if len(h.jar.Cookies(u)) == 0 {
 		return fmt.Errorf("login failed: check credentials")
 	}
 	return nil
@@ -98,6 +95,9 @@ func (h *HuaweiDriver) fetchHTML(path string) (string, error) {
 		return "", err
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return "", fmt.Errorf("HTTP %s for %s", resp.Status, path)
+	}
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return "", err
@@ -116,6 +116,9 @@ func (h *HuaweiDriver) postForm(path string, data url.Values) (string, error) {
 		return "", err
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return "", fmt.Errorf("HTTP %s for %s", resp.Status, path)
+	}
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return "", err
@@ -213,60 +216,6 @@ func (h *HuaweiDriver) GetStatus() error {
 	return nil
 }
 
-func getMacToken(html string) string {
-	re := regexp.MustCompile(`id="hwonttoken"\s+value="([^"]+)"`)
-	m := re.FindStringSubmatch(html)
-	if len(m) > 1 {
-		return m[1]
-	}
-	return ""
-}
-
-func (h *HuaweiDriver) UnblockAll() error {
-	// Unblock LAN
-	html, err := h.fetchHTML("/html/bbsp/macfilter/macfilter.asp")
-	if err == nil {
-		token := getMacToken(html)
-		// Extract entries
-		re := regexp.MustCompile(`new stMicFilter\("([^"]*)","([^"]*)","([^"]*)"\)|new stMacFilter\("([^"]*)","([^"]*)","([^"]*)"\)`)
-		matches := re.FindAllStringSubmatch(html, -1)
-		for _, m := range matches {
-			domain := m[1]
-			if domain == "" {
-				domain = m[4]
-			}
-			if domain != "" {
-				data := url.Values{}
-				data.Set(domain, "")
-				data.Set("x.X_HW_Token", token)
-				h.postForm("/html/bbsp/macfilter/del.cgi?x=InternetGatewayDevice.X_HW_Security.MacFilter&RequestFile=html/bbsp/macfilter/macfilter.asp", data)
-				time.Sleep(500 * time.Millisecond)
-			}
-		}
-	}
-
-	// Unblock WLAN
-	htmlW, err := h.fetchHTML("/html/bbsp/wlanmacfilter/wlanmacfilter.asp")
-	if err == nil {
-		tokenW := getMacToken(htmlW)
-		reW := regexp.MustCompile(`new stMacFilter\("([^"]*)","([^"]*)","([^"]*)","([^"]*)"\)`)
-		matchesW := reW.FindAllStringSubmatch(htmlW, -1)
-		for _, m := range matchesW {
-			domain := m[1]
-			if domain != "" {
-				data := url.Values{}
-				data.Set(domain, "")
-				data.Set("x.X_HW_Token", tokenW)
-				h.postForm("/html/bbsp/wlanmacfilter/del.cgi?x=InternetGatewayDevice.X_HW_Security.WLANMacFilter&RequestFile=html/bbsp/wlanmacfilter/wlanmacfilter.asp", data)
-				time.Sleep(500 * time.Millisecond)
-			}
-		}
-	}
-
-	fmt.Println("OK: All LAN and WLAN blocking entries cleared.")
-	return nil
-}
-
 func (h *HuaweiDriver) BlockDevice(target string, force bool) error {
 	return fmt.Errorf("block command not fully ported in modular driver yet, use unblock-all or status")
 }
@@ -281,6 +230,9 @@ func (h *HuaweiDriver) Restart(yes bool) error {
 		return err
 	}
 	token := getMacToken(html)
+	if token == "" {
+		return fmt.Errorf("restart token missing")
+	}
 	if !yes {
 		fmt.Print("Restart Huawei router now? Type y to confirm: ")
 		var ans string
@@ -292,7 +244,9 @@ func (h *HuaweiDriver) Restart(yes bool) error {
 	}
 	data := url.Values{}
 	data.Set("x.X_HW_Token", token)
-	h.postForm("/html/ssmp/reset/set.cgi?x=InternetGatewayDevice.X_HW_DEBUG.SMP.DM.ResetBoard&RequestFile=html/ssmp/reset/reset.asp", data)
+	if _, err := h.postForm("/html/ssmp/reset/set.cgi?x=InternetGatewayDevice.X_HW_DEBUG.SMP.DM.ResetBoard&RequestFile=html/ssmp/reset/reset.asp", data); err != nil {
+		return fmt.Errorf("restart command: %w", err)
+	}
 	fmt.Println("Restart command sent. Router is rebooting...")
 	return nil
 }

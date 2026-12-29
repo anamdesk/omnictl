@@ -47,7 +47,8 @@ Users can inspect this list at runtime:
 | `cmd/omnictl/main.go` | CLI entrypoint. Parses args, prints help/drivers, loads config, picks a driver, calls `Login`, dispatches the command. |
 | `internal/config/env.go` | Reads colon-separated env files and falls back to interactive prompts. Also provides `RouterConfig`. |
 | `internal/drivers/router.go` | Shared `Device` struct and the `RouterInterface` every driver must satisfy. |
-| `internal/drivers/huawei.go` | Huawei EG8041V5 driver: token login, cookie session, device list, LAN/WLAN unblock-all, restart. |
+| `internal/drivers/huawei.go` | Huawei EG8041V5 driver: token login, cookie session, device list, restart. |
+| `internal/drivers/huawei_filter.go` | Huawei LAN/WLAN filter parsing, per-entry delete, fresh-token refresh, and post-delete verification. |
 | `internal/drivers/tplink.go` | Placeholder driver. All methods return "TP-Link driver not implemented yet". |
 
 ## Driver contract
@@ -84,7 +85,8 @@ If you add a command to the CLI, update `printHelp` in `main.go` and the dispatc
 
 - Login flow: fetch `/asp/GetRandCount.asp` for a token, base64-encode the password, POST to `/login.cgi` with `x.X_HW_Token`, then keep the session cookie jar.
 - Device list: POST to `/html/bbsp/common/GetLanUserDevInfo.asp`, unescape the router's `\x2e` / `\x3a` / `\x2d` / `\x20` sequences, then pull `new USERDevice(...)` rows with a regex.
-- Blocking entries: `unblock-all` reads `/html/bbsp/macfilter/macfilter.asp` and the WLAN filter page, grabs a fresh `hwonttoken`, then deletes each entry through the matching `del.cgi` endpoint.
+- Blocking entries: `unblock-all` reads `/html/bbsp/macfilter/macfilter.asp` and the WLAN filter page, grabs a fresh `hwonttoken` before each delete, deletes each entry through the matching `del.cgi` endpoint, then refetches the page and fails if any entries remain.
+- HTTP errors: `getRandToken`, `fetchHTML`, and `postForm` check for 2xx responses; login fails if no session cookie is stored; restart reports a failed `set.cgi` POST instead of claiming success.
 - Timing: small sleeps between delete requests match how the router admin UI behaves. They are hardware calibration, not accidental padding.
 - Redirect handling: the HTTP client uses `http.ErrUseLastResponse` so login redirects do not silently hide a failed auth.
 
@@ -101,9 +103,16 @@ The driver reads router HTML with regexes. That is brittle by nature, but the pa
 
 Keep parsing, HTTP transport, and command actions in separate helpers once the file starts pushing 300 lines. See `../AGENTS.md` for the exact modularity limits.
 
+## Tests
+
+`go test ./...` runs standard-library tests only:
+
+- `internal/config/env_test.go`: prefixed keys, legacy Huawei keys, default URL, trailing-slash trim, vendor prefix isolation.
+- `internal/drivers/huawei_test.go`: `httptest` coverage for login token/cookie handling, device parsing, filter delete + verification, and restart error paths.
+- `internal/drivers/huawei_filter_test.go`: token extraction and filter row parsing.
+
 ## Known gaps
 
-- No automated tests yet.
 - `block` and `unblock` are in the interface but not ported to the Huawei driver or CLI.
 - TP-Link driver is only a stub.
 - Huawei targets still share the `HUAWEI_` env prefix. Split it per target before adding a second Huawei model.

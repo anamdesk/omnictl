@@ -111,6 +111,16 @@ func main() {
 		envTarget = "huawei"
 	}
 
+	switch target {
+	case "huawei-eg8041v5":
+	case "tplink":
+		fmt.Fprintln(os.Stderr, `Target "tplink" is a placeholder and is not implemented yet.`)
+		os.Exit(1)
+	default:
+		fmt.Fprintf(os.Stderr, "Unknown target: %s\nRun \"omnictl drivers\" to see available targets.\n", target)
+		os.Exit(1)
+	}
+
 	envPath := os.Getenv("OMNICTL_ENV")
 	if envPath == "" {
 		envPath = ".env.local"
@@ -125,8 +135,6 @@ func main() {
 	switch target {
 	case "huawei-eg8041v5":
 		router, err = drivers.NewHuaweiDriver(cfg)
-	case "tplink":
-		router, err = drivers.NewTPLinkDriver(cfg)
 	default:
 		fmt.Fprintf(os.Stderr, "Unknown target: %s\nRun \"omnictl drivers\" to see available targets.\n", target)
 		os.Exit(1)

@@ -11,7 +11,7 @@ A tiny Go CLI for poking at your router from the terminal. Right now it speaks H
 - Pick a versioned driver target with `connect <target>`, so new router models can plug in without changing the command shape.
 - Show built-in usage with `omnictl help` and the available targets with `omnictl drivers`.
 
-The TP-Link driver is stubbed out for now. It returns "not implemented yet" rather than pretending to work.
+The TP-Link driver is stubbed out for now. The CLI rejects it with a not-implemented message rather than pretending to work.
 
 ## Install and build
 
@@ -122,7 +122,8 @@ Available commands for `huawei-eg8041v5`:
 cmd/omnictl/main.go            CLI entrypoint and command dispatch
 internal/config/env.go         .env.local loader and interactive prompt fallback
 internal/drivers/router.go     Device struct and RouterInterface contract
-internal/drivers/huawei.go     Huawei EG8041V5 driver
+internal/drivers/huawei.go     Huawei EG8041V5 driver: login, devices, restart
+internal/drivers/huawei_filter.go  Huawei LAN/WLAN filter clearing and verification
 internal/drivers/tplink.go     TP-Link placeholder driver
 docs/ARCHITECTURE.md           Design notes and how to add a driver
 docs/RELEASING.md              Versioning and release process
@@ -140,7 +141,7 @@ go vet ./...
 make build
 ```
 
-There are no tests yet. If you add parsing or branching logic, add one small test that fails when the logic breaks.
+Tests cover env parsing, Huawei page parsing, login, device listing, filter clearing, and restart error handling. If you add parsing or branching logic, add one small test that fails when the logic breaks.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the request flow, driver contract, and the steps for adding another router vendor. If you're an AI agent, read [AGENTS.md](AGENTS.md) first.
 

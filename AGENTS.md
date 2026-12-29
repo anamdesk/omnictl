@@ -11,8 +11,8 @@ This repo holds `omnictl`, a small Go CLI for managing routers from the terminal
 4. **Soft Modularity Targets:** Aim for 200–300 LOC per active code file.
 
 ### 1. Hard Rules (Mandatory)
-- **Max File Size (500 LOC):** Active logic (`internal/**/*.go`), entrypoints (`cmd/omnictl/main.go`), and CLI/output files MUST NOT exceed 500 lines. Before adding new features to a file >= 500 lines, STOP and propose a split plan first. Current baseline has no files over 500 lines; `internal/drivers/huawei.go` sits at roughly 298 lines, so treat it as near the soft cap.
-- **Thin Entrypoints & UI (Max 250 LOC):** Keep business logic, HTTP flows, and device parsing out of entrypoints/controllers (`cmd/omnictl/main.go`) and CLI output helpers. Extract core logic into `internal/config/`, `internal/drivers/`, or a new `internal/<job>/` package when it earns its own file. The entrypoint is currently around 150 LOC; keep it <= 250 LOC.
+- **Max File Size (500 LOC):** Active logic (`internal/**/*.go`), entrypoints (`cmd/omnictl/main.go`), and CLI/output files MUST NOT exceed 500 lines. Before adding new features to a file >= 500 lines, STOP and propose a split plan first. Current baseline has no files over 500 lines; `internal/drivers/huawei.go` sits at roughly 252 lines, so treat it as near the soft cap.
+- **Thin Entrypoints & UI (Max 250 LOC):** Keep business logic, HTTP flows, and device parsing out of entrypoints/controllers (`cmd/omnictl/main.go`) and CLI output helpers. Extract core logic into `internal/config/`, `internal/drivers/`, or a new `internal/<job>/` package when it earns its own file. The entrypoint is currently around 180 LOC; keep it <= 250 LOC.
 - **No Code Truncation:** NEVER output placeholders like `// ... existing code ...` or `# ... rest of logic ...` when rewriting files. Always provide complete, runnable code.
 - **Scope Guard (Bugfix & Legacy Exception):** No existing legacy files exceed 500 LOC as of the Dec 2026 audit. If one appears later: when fixing a minor bug (< 15 lines changed) in an existing file > 500 LOC, fix the bug directly WITHOUT refactoring the whole file unless explicitly asked.
 - **Standard Library Only:** Keep zero third-party Go modules unless the user explicitly approves one. Do not add a dependency for something `net/http`, `encoding/base64`, `encoding/json`, `regexp`, or the standard library already covers.
@@ -47,7 +47,7 @@ This repo holds `omnictl`, a small Go CLI for managing routers from the terminal
   ```bash
   OMNICTL_ENV=../.env.local ./omnictl connect huawei-eg8041v5 status
   ```
-- **Tests:** There are no test files yet. When you add non-trivial branching, parsing, or credential logic, add one small table-driven test or `httptest` test that fails if the behavior breaks. Use only the standard library's `testing` package and friends.
+- **Tests:** Tests exist for env parsing and Huawei driver logic. When you add non-trivial branching, parsing, or credential logic, add one small table-driven test or `httptest` test that fails if the behavior breaks. Use only the standard library's `testing` package and friends.
 
 ## Project Overview
 
@@ -70,7 +70,8 @@ omnictl/
 ├── cmd/omnictl/main.go        # Arg parsing, version, config load, driver choice, command dispatch
 ├── internal/config/env.go    # .env.local parser + interactive credential fallback
 ├── internal/drivers/router.go  # Device struct + RouterInterface contract
-├── internal/drivers/huawei.go  # Huawei login/session, device list, unblock-all, restart
+├── internal/drivers/huawei.go  # Huawei login/session, device list, restart
+├── internal/drivers/huawei_filter.go  # Huawei LAN/WLAN filter parsing, delete, and verification
 ├── internal/drivers/tplink.go  # TP-Link placeholder; every method returns "not implemented yet"
 ├── docs/ARCHITECTURE.md      # Design notes, flow, and how to add a driver
 ├── docs/RELEASING.md         # Tag, changelog, and release workflow notes
@@ -94,7 +95,7 @@ cd omnictl
 make build                                   # build stripped binary ./omnictl
 make build VERSION=v0.1.0                    # inject version string
 go build -o omnictl ./cmd/omnictl            # plain build
-go test ./...                                # run tests (none yet)
+go test ./...                                # run unit tests
 go vet ./...                                 # static checks
 make clean                                   # remove ./omnictl
 ```

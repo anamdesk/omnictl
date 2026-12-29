@@ -4,6 +4,22 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-29
+
+### Fixed
+
+- Validate target names before loading config, so `tplink` and unknown targets fail fast without prompting for credentials.
+- Check HTTP status codes on Huawei token, page fetch, and form POST calls.
+- Report restart failures when the token is missing or the reboot POST fails, instead of printing success.
+- Trim trailing slashes from configured router URLs.
+- Verify LAN/WLAN filter entries are actually gone after `unblock-all` and refetch a fresh token before each delete.
+- Simplify login cookie detection to fail whenever no session cookie was set.
+
+### Changed
+
+- Split Huawei filter logic into `internal/drivers/huawei_filter.go`.
+- Added unit tests for env parsing, filter parsing, login, device listing, filter clearing, and restart error handling.
+
 ## [0.1.0] - 2026-12-29
 
 ### Added
@@ -17,5 +33,6 @@ All notable changes to this project are documented here. The format follows [Kee
 - GitHub Actions CI and release workflows.
 - Cross-platform release archives for macOS, Linux, and Windows (amd64 and arm64).
 
-[Unreleased]: https://github.com/anamdesk/omnictl/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/anamdesk/omnictl/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/anamdesk/omnictl/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/anamdesk/omnictl/releases/tag/v0.1.0
