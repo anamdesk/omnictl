@@ -93,6 +93,32 @@ func TestUnblockAllHandlesDomainRenumbering(t *testing.T) {
 	}
 }
 
+func TestListBlockedParsesLANAndWLANEntries(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/html/bbsp/macfilter/macfilter.asp", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `new stMacFilter("Lan1","62\x3a65\x3a6f\x3a5b\x3afd\x3a8a","\x2d\x2d");`)
+	})
+	mux.HandleFunc("/html/bbsp/wlanmacfilter/wlanmacfilter.asp", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `new stMacFilter("Wlan1","SSID\x2d5","netctl","62\x3a65\x3a6f\x3a5b\x3afd\x3a8a");`)
+	})
+
+	d := newTestDriver(t, mux.ServeHTTP)
+	entries, err := d.ListBlocked()
+	if err != nil {
+		t.Fatalf("ListBlocked returned error: %v", err)
+	}
+	if len(entries) != 2 {
+		t.Fatalf("got %d entries, want 2: %+v", len(entries), entries)
+	}
+	lan, wlan := entries[0], entries[1]
+	if lan.Network != "LAN" || lan.MAC != "62:65:6f:5b:fd:8a" || lan.Name != "--" {
+		t.Fatalf("unexpected LAN entry: %+v", lan)
+	}
+	if wlan.Network != "WLAN" || wlan.SSID != "SSID-5" || wlan.MAC != "62:65:6f:5b:fd:8a" || wlan.Name != "netctl" {
+		t.Fatalf("unexpected WLAN entry: %+v", wlan)
+	}
+}
+
 func TestBlockDeviceAddsLANAndAllWLANSSIDs(t *testing.T) {
 	lanEntries := map[string]string{}
 	wlanEntries := map[string]string{}

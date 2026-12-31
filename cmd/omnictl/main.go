@@ -35,19 +35,6 @@ func printDrivers() {
 	fmt.Println("The old \"huawei\" name still works as an alias, but prefer the explicit target.")
 }
 
-func printDeviceTable(devs []drivers.Device) {
-	pad := func(s string, n int) string {
-		if len(s) > n {
-			return s[:n]
-		}
-		return s + strings.Repeat(" ", n-len(s))
-	}
-	fmt.Println(pad("HOSTNAME", 24) + pad("IP", 16) + pad("MAC", 20) + pad("PORT", 9) + pad("STATUS", 9) + "ALIAS")
-	for _, d := range devs {
-		fmt.Println(pad(d.HostName, 24) + pad(d.IP, 16) + pad(d.MAC, 20) + pad(d.Port, 9) + pad(d.Status, 9) + d.Alias)
-	}
-}
-
 func printVersion() {
 	v := version
 	if v == "dev" {
@@ -75,6 +62,7 @@ Commands:
   version      Show omnictl version
   status       Show router status and device table
   devices      List connected devices (--online to show online only)
+  blocked      List blocked LAN/WLAN MAC filter entries
   block        Block a device by MAC, IP, hostname, or alias (--yes skips prompt)
   unblock      Unblock a device by MAC, IP, hostname, or alias
   unblock-all  Clear all LAN and WLAN blocking rules
@@ -86,6 +74,7 @@ Examples:
   omnictl connect huawei-eg8041v5 status
   omnictl connect huawei-eg8041v5 devices
   omnictl connect huawei-eg8041v5 devices --online
+  omnictl connect huawei-eg8041v5 blocked
   omnictl connect huawei-eg8041v5 block 192.168.18.65 --yes
   omnictl connect huawei-eg8041v5 unblock 192.168.18.65
   omnictl connect huawei-eg8041v5 unblock-all
@@ -190,6 +179,17 @@ func main() {
 			os.Exit(1)
 		}
 		printDeviceTable(devs)
+	case "blocked":
+		if len(extraArgs) != 0 {
+			fmt.Fprintln(os.Stderr, "Error: blocked takes no arguments")
+			os.Exit(1)
+		}
+		entries, err := router.ListBlocked()
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+			os.Exit(1)
+		}
+		printBlocked(entries)
 	case "block":
 		target, force, err := parseBlockArgs(extraArgs)
 		if err != nil {

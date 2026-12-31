@@ -15,11 +15,20 @@ type Device struct {
 	Alias    string
 }
 
+// BlockedEntry is one MAC filter row shown as blocked.
+type BlockedEntry struct {
+	Network string
+	SSID    string
+	MAC     string
+	Name    string
+}
+
 // RouterInterface defines the clean contract for any router driver (Huawei, TP-Link, etc.).
 type RouterInterface interface {
 	Login() error
 	GetStatus() error
 	ListDevices(onlineOnly bool) ([]Device, error)
+	ListBlocked() ([]BlockedEntry, error)
 	BlockDevice(target string, force bool) error
 	UnblockDevice(target string) error
 	UnblockAll() error

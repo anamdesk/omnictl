@@ -26,6 +26,10 @@ func (t *TPLinkDriver) ListDevices(onlineOnly bool) ([]Device, error) {
 	return nil, fmt.Errorf("TP-Link driver not implemented yet")
 }
 
+func (t *TPLinkDriver) ListBlocked() ([]BlockedEntry, error) {
+	return nil, fmt.Errorf("TP-Link driver not implemented yet")
+}
+
 func (t *TPLinkDriver) BlockDevice(target string, force bool) error {
 	return fmt.Errorf("TP-Link driver not implemented yet")
 }

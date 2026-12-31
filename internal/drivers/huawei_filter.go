@@ -27,6 +27,7 @@ type filterEntry struct {
 	domain string
 	mac    string
 	ssid   string
+	name   string
 }
 
 func getMacToken(html string) string {
@@ -96,13 +97,20 @@ func parseFilterEntries(html string, re *regexp.Regexp, wlan bool) []filterEntry
 			}
 			e.domain = m[1]
 			e.ssid = decodeEscapes(m[2])
+			e.name = decodeEscapes(m[3])
 			e.mac = normalizeMAC(m[4])
 		} else if m[1] != "" && len(m) > 2 {
 			e.domain = m[1]
 			e.mac = normalizeMAC(m[2])
+			if len(m) > 3 {
+				e.name = decodeEscapes(m[3])
+			}
 		} else if len(m) > 5 {
 			e.domain = m[4]
 			e.mac = normalizeMAC(m[5])
+			if len(m) > 6 {
+				e.name = decodeEscapes(m[6])
+			}
 		}
 		if e.domain != "" {
 			entries = append(entries, e)
@@ -355,6 +363,33 @@ func (h *HuaweiDriver) UnblockDevice(target string) error {
 	}
 	fmt.Printf("OK: Unblocked %s.\n", mac)
 	return nil
+}
+
+func (h *HuaweiDriver) ListBlocked() ([]BlockedEntry, error) {
+	lanHTML, err := h.fetchHTML(lanFilterPage)
+	if err != nil {
+		return nil, fmt.Errorf("LAN filter page: %w", err)
+	}
+	wlanHTML, err := h.fetchHTML(wlanFilterPage)
+	if err != nil {
+		return nil, fmt.Errorf("WLAN filter page: %w", err)
+	}
+	var out []BlockedEntry
+	for _, e := range parseFilterEntries(lanHTML, lanFilterRE, false) {
+		name := e.name
+		if name == "" {
+			name = "--"
+		}
+		out = append(out, BlockedEntry{Network: "LAN", MAC: formatMAC(e.mac), Name: name})
+	}
+	for _, e := range parseFilterEntries(wlanHTML, wlanFilterRE, true) {
+		name := e.name
+		if name == "" {
+			name = "--"
+		}
+		out = append(out, BlockedEntry{Network: "WLAN", SSID: e.ssid, MAC: formatMAC(e.mac), Name: name})
+	}
+	return out, nil
 }
 
 func (h *HuaweiDriver) UnblockAll() error {
