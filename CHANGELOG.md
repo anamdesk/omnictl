@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-31
+
+### Added
+
+- `blocked` command for the Huawei EG8041V5 driver to list blocked LAN/WLAN MAC filter entries with network, SSID, MAC, and name.
+- Unit test for parsing blocked LAN and WLAN entries.
+
 ## [0.3.1] - 2026-12-31
 
 ### Fixed
@@ -55,7 +62,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - GitHub Actions CI and release workflows.
 - Cross-platform release archives for macOS, Linux, and Windows (amd64 and arm64).
 
-[Unreleased]: https://github.com/anamdesk/omnictl/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/anamdesk/omnictl/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/anamdesk/omnictl/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/anamdesk/omnictl/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/anamdesk/omnictl/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/anamdesk/omnictl/compare/v0.1.1...v0.2.0
