@@ -153,44 +153,62 @@ func confirmAction(prompt string) bool {
 	return true
 }
 
-// deleteFilterPage deletes matching entries, refetching a fresh token before each POST.
-// The final read verifies the entries are really gone instead of trusting a 200 response.
+// deleteFilterPage deletes matching entries one at a time, refetching the page
+// (and token) before each POST so renumbered domains stay valid.
 func (h *HuaweiDriver) deleteFilterPage(label, page, delPath string, re *regexp.Regexp, wlan bool, onlyMAC string) error {
 	html, err := h.fetchHTML(page)
 	if err != nil {
 		return fmt.Errorf("%s filter page: %w", label, err)
 	}
+	initial := 0
 	for _, e := range parseFilterEntries(html, re, wlan) {
-		if onlyMAC != "" && e.mac != onlyMAC {
-			continue
+		if onlyMAC == "" || e.mac == onlyMAC {
+			initial++
 		}
-		fresh, err := h.fetchHTML(page)
+	}
+
+	for attempt := 0; attempt <= initial; attempt++ {
+		html, err = h.fetchHTML(page)
 		if err != nil {
 			return fmt.Errorf("%s filter refresh: %w", label, err)
 		}
-		token := getMacToken(fresh)
+		entries := parseFilterEntries(html, re, wlan)
+		var target *filterEntry
+		for i := range entries {
+			if onlyMAC == "" || entries[i].mac == onlyMAC {
+				target = &entries[i]
+				break
+			}
+		}
+		if target == nil {
+			return nil
+		}
+		token := getMacToken(html)
 		if token == "" {
 			return fmt.Errorf("%s filter token missing", label)
 		}
 		data := url.Values{}
-		data.Set(e.domain, "")
+		data.Set(target.domain, "")
 		data.Set("x.X_HW_Token", token)
 		if _, err := h.postForm(delPath, data); err != nil {
-			return fmt.Errorf("delete %s filter %s: %w", label, e.domain, err)
+			return fmt.Errorf("delete %s filter %s: %w", label, target.domain, err)
 		}
 		time.Sleep(500 * time.Millisecond)
 	}
+
 	remaining, err := h.fetchHTML(page)
 	if err != nil {
 		return fmt.Errorf("%s filter verify: %w", label, err)
 	}
-	for _, e := range parseFilterEntries(remaining, re, wlan) {
-		if onlyMAC == "" {
+	entries := parseFilterEntries(remaining, re, wlan)
+	if onlyMAC == "" {
+		if len(entries) > 0 {
 			return fmt.Errorf("%s filter entries still present after delete", label)
 		}
-		if e.mac == onlyMAC {
-			return fmt.Errorf("%s filter entry for %s still present after delete", label, onlyMAC)
-		}
+		return nil
+	}
+	if hasMAC(entries, onlyMAC) {
+		return fmt.Errorf("%s filter entry for %s still present after delete", label, onlyMAC)
 	}
 	return nil
 }

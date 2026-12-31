@@ -57,6 +57,42 @@ func renderFilterPage(entries map[string]string, wlan bool) string {
 	return html
 }
 
+func TestUnblockAllHandlesDomainRenumbering(t *testing.T) {
+	lanEntries := map[string]string{"Lan1": "aa:bb:cc:dd:ee:ff", "Lan2": "11:22:33:44:55:66"}
+	deletes := 0
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("/html/bbsp/macfilter/macfilter.asp", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, renderFilterPage(lanEntries, false))
+	})
+	mux.HandleFunc("/html/bbsp/macfilter/del.cgi", func(w http.ResponseWriter, r *http.Request) {
+		r.ParseForm()
+		for k := range r.Form {
+			if _, ok := lanEntries[k]; ok {
+				delete(lanEntries, k)
+				deletes++
+			}
+		}
+		if len(lanEntries) == 1 {
+			for k, v := range lanEntries {
+				delete(lanEntries, k)
+				lanEntries["Lan1"] = v
+			}
+		}
+	})
+	mux.HandleFunc("/html/bbsp/wlanmacfilter/wlanmacfilter.asp", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, renderFilterPage(nil, true))
+	})
+
+	d := newTestDriver(t, mux.ServeHTTP)
+	if err := d.UnblockAll(); err != nil {
+		t.Fatalf("UnblockAll returned error: %v", err)
+	}
+	if deletes != 2 || len(lanEntries) != 0 {
+		t.Fatalf("deletes = %d, remaining = %v", deletes, lanEntries)
+	}
+}
+
 func TestBlockDeviceAddsLANAndAllWLANSSIDs(t *testing.T) {
 	lanEntries := map[string]string{}
 	wlanEntries := map[string]string{}
