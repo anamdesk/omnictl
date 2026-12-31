@@ -17,7 +17,7 @@ argv
             │    └─ prompt on stdin for missing user/pass
             ├─ pick driver by target name
             ├─ driver.Login()
-            └─ dispatch: status | unblock-all | restart
+            └─ dispatch: status | devices [--online] | unblock-all | restart
 ```
 
 `main.go` owns argument parsing, target selection, help text, and error-to-exit-code handling. It does not parse router HTML or build endpoint-specific payloads. Those jobs live in the driver.
@@ -73,7 +73,7 @@ Current CLI coverage:
 | --- | --- | --- |
 | `Login` | Working | Always called before commands |
 | `GetStatus` | Working | Yes: `status` |
-| `ListDevices` | Working | Used by `status` |
+| `ListDevices` | Working | Yes: `devices [--online]` (also used by `status`) |
 | `UnblockAll` | Working | Yes: `unblock-all` |
 | `Restart` | Working | Yes: `restart [--yes]` |
 | `BlockDevice` | Not ported yet | No |
@@ -110,6 +110,7 @@ Keep parsing, HTTP transport, and command actions in separate helpers once the f
 - `internal/config/env_test.go`: prefixed keys, legacy Huawei keys, default URL, trailing-slash trim, vendor prefix isolation.
 - `internal/drivers/huawei_test.go`: `httptest` coverage for login token/cookie handling, device parsing, filter delete + verification, and restart error paths.
 - `internal/drivers/huawei_filter_test.go`: token extraction and filter row parsing.
+- `cmd/omnictl/main_test.go`: argument parsing for the `devices` command.
 
 ## Known gaps
 

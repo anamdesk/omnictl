@@ -35,6 +35,32 @@ func printDrivers() {
 	fmt.Println("The old \"huawei\" name still works as an alias, but prefer the explicit target.")
 }
 
+func parseDevicesArgs(args []string) (bool, error) {
+	onlineOnly := false
+	for _, arg := range args {
+		switch arg {
+		case "--online":
+			onlineOnly = true
+		default:
+			return false, fmt.Errorf("unknown flag for devices: %s", arg)
+		}
+	}
+	return onlineOnly, nil
+}
+
+func printDeviceTable(devs []drivers.Device) {
+	pad := func(s string, n int) string {
+		if len(s) > n {
+			return s[:n]
+		}
+		return s + strings.Repeat(" ", n-len(s))
+	}
+	fmt.Println(pad("HOSTNAME", 24) + pad("IP", 16) + pad("MAC", 20) + pad("PORT", 9) + pad("STATUS", 9) + "ALIAS")
+	for _, d := range devs {
+		fmt.Println(pad(d.HostName, 24) + pad(d.IP, 16) + pad(d.MAC, 20) + pad(d.Port, 9) + pad(d.Status, 9) + d.Alias)
+	}
+}
+
 func printVersion() {
 	v := version
 	if v == "dev" {
@@ -61,6 +87,7 @@ Targets:
 Commands:
   version      Show omnictl version
   status       Show router status and device table
+  devices      List connected devices (--online to show online only)
   unblock-all  Clear all LAN and WLAN blocking rules
   restart      Reboot the router
 
@@ -68,6 +95,8 @@ Examples:
   omnictl drivers
   omnictl version
   omnictl connect huawei-eg8041v5 status
+  omnictl connect huawei-eg8041v5 devices
+  omnictl connect huawei-eg8041v5 devices --online
   omnictl connect huawei-eg8041v5 unblock-all
   omnictl connect huawei-eg8041v5 restart --yes
 `)
@@ -158,6 +187,18 @@ func main() {
 			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 			os.Exit(1)
 		}
+	case "devices":
+		onlineOnly, err := parseDevicesArgs(extraArgs)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+			os.Exit(1)
+		}
+		devs, err := router.ListDevices(onlineOnly)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+			os.Exit(1)
+		}
+		printDeviceTable(devs)
 	case "unblock-all":
 		if err := router.UnblockAll(); err != nil {
 			fmt.Fprintf(os.Stderr, "Error: %v\n", err)

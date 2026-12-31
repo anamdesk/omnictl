@@ -80,6 +80,8 @@ Keep `.env.local` out of git. The repo's `.gitignore` already ignores it.
 ./omnictl help
 ./omnictl version
 ./omnictl connect huawei-eg8041v5 status
+./omnictl connect huawei-eg8041v5 devices
+./omnictl connect huawei-eg8041v5 devices --online
 ./omnictl connect huawei-eg8041v5 unblock-all
 ./omnictl connect huawei-eg8041v5 restart        # asks for confirmation
 ./omnictl connect huawei-eg8041v5 restart --yes  # skips the prompt
@@ -111,6 +113,7 @@ Available commands for `huawei-eg8041v5`:
 | Command | What it does |
 | --- | --- |
 | `status` | Logs in and prints the connected device table. |
+| `devices` | Lists connected devices; add `--online` to show online devices only. |
 | `unblock-all` | Removes every LAN and WLAN MAC filter entry. |
 | `restart` | Sends a reboot command. Add `--yes` to skip the prompt. |
 
