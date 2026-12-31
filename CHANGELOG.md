@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-31
+
+### Fixed
+
+- Refetch the filter list and token before each delete so renumbered entries stay valid, bound retries, and verify no matching entries remain.
+
 ## [0.3.0] - 2026-12-31
 
 ### Added
@@ -49,7 +55,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - GitHub Actions CI and release workflows.
 - Cross-platform release archives for macOS, Linux, and Windows (amd64 and arm64).
 
-[Unreleased]: https://github.com/anamdesk/omnictl/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/anamdesk/omnictl/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/anamdesk/omnictl/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/anamdesk/omnictl/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/anamdesk/omnictl/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/anamdesk/omnictl/compare/v0.1.0...v0.1.1
