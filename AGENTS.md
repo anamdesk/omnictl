@@ -11,8 +11,8 @@ This repo holds `omnictl`, a small Go CLI for managing routers from the terminal
 4. **Soft Modularity Targets:** Aim for 200–300 LOC per active code file.
 
 ### 1. Hard Rules (Mandatory)
-- **Max File Size (500 LOC):** Active logic (`internal/**/*.go`), entrypoints (`cmd/omnictl/main.go`), and CLI/output files MUST NOT exceed 500 lines. Before adding new features to a file >= 500 lines, STOP and propose a split plan first. Current baseline has no files over 500 lines; `internal/drivers/huawei.go` sits at roughly 252 lines, so treat it as near the soft cap.
-- **Thin Entrypoints & UI (Max 250 LOC):** Keep business logic, HTTP flows, and device parsing out of entrypoints/controllers (`cmd/omnictl/main.go`) and CLI output helpers. Extract core logic into `internal/config/`, `internal/drivers/`, or a new `internal/<job>/` package when it earns its own file. The entrypoint is currently around 180 LOC; keep it <= 250 LOC.
+- **Max File Size (500 LOC):** Active logic (`internal/**/*.go`), entrypoints (`cmd/omnictl/main.go`), and CLI/output files MUST NOT exceed 500 lines. Before adding new features to a file >= 500 lines, STOP and propose a split plan first. Current baseline has no files over 500 lines; `internal/drivers/huawei_filter.go` sits around 404 lines (above the soft target), so treat it as near the cap.
+- **Thin Entrypoints & UI (Max 250 LOC):** Keep business logic, HTTP flows, and device parsing out of entrypoints/controllers (`cmd/omnictl/main.go`) and CLI output helpers (`cmd/omnictl/output.go`, `cmd/omnictl/args.go`). Extract core logic into `internal/config/`, `internal/drivers/`, or a new `internal/<job>/` package when it earns its own file. The entrypoint is currently around 233 LOC; keep it <= 250 LOC.
 - **No Code Truncation:** NEVER output placeholders like `// ... existing code ...` or `# ... rest of logic ...` when rewriting files. Always provide complete, runnable code.
 - **Scope Guard (Bugfix & Legacy Exception):** No existing legacy files exceed 500 LOC as of the Dec 2026 audit. If one appears later: when fixing a minor bug (< 15 lines changed) in an existing file > 500 LOC, fix the bug directly WITHOUT refactoring the whole file unless explicitly asked.
 - **Standard Library Only:** Keep zero third-party Go modules unless the user explicitly approves one. Do not add a dependency for something `net/http`, `encoding/base64`, `encoding/json`, `regexp`, or the standard library already covers.
@@ -67,11 +67,13 @@ The CLI shape is `omnictl connect <target> <command> [args...]`. Targets are ver
 
 ```text
 omnictl/
-├── cmd/omnictl/main.go        # Arg parsing, version, config load, driver choice, command dispatch
+├── cmd/omnictl/main.go        # Top-level CLI dispatch, help, version, config load
+├── cmd/omnictl/args.go        # Command argument parsers
+├── cmd/omnictl/output.go      # CLI table output helpers
 ├── internal/config/env.go    # .env.local parser + interactive credential fallback
-├── internal/drivers/router.go  # Device struct + RouterInterface contract
+├── internal/drivers/router.go  # Device/BlockedEntry structs + RouterInterface contract
 ├── internal/drivers/huawei.go  # Huawei login/session, device list, restart
-├── internal/drivers/huawei_filter.go  # Huawei LAN/WLAN filter parsing, delete, and verification
+├── internal/drivers/huawei_filter.go  # Huawei LAN/WLAN filter list, block, unblock, verification
 ├── internal/drivers/tplink.go  # TP-Link placeholder; every method returns "not implemented yet"
 ├── docs/ARCHITECTURE.md      # Design notes, flow, and how to add a driver
 ├── docs/RELEASING.md         # Tag, changelog, and release workflow notes

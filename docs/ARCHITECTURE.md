@@ -44,11 +44,13 @@ Users can inspect this list at runtime:
 
 | Path | Job |
 | --- | --- |
-| `cmd/omnictl/main.go` | CLI entrypoint. Parses args, prints help/drivers, loads config, picks a driver, calls `Login`, dispatches the command. |
+| `cmd/omnictl/main.go` | CLI entrypoint. Parses top-level args, prints help/drivers, loads config, picks a driver, calls `Login`, dispatches the command. |
+| `cmd/omnictl/args.go` | Command argument parsers for `devices`, `block`, and `unblock`. |
+| `cmd/omnictl/output.go` | Shared CLI table printers for devices and blocked entries. |
 | `internal/config/env.go` | Reads colon-separated env files and falls back to interactive prompts. Also provides `RouterConfig`. |
-| `internal/drivers/router.go` | Shared `Device` struct and the `RouterInterface` every driver must satisfy. |
+| `internal/drivers/router.go` | Shared `Device` and `BlockedEntry` structs plus the `RouterInterface` every driver must satisfy. |
 | `internal/drivers/huawei.go` | Huawei EG8041V5 driver: token login, cookie session, device list, restart. |
-| `internal/drivers/huawei_filter.go` | Huawei LAN/WLAN filter parsing, per-entry delete, fresh-token refresh, and post-delete verification. |
+| `internal/drivers/huawei_filter.go` | Huawei LAN/WLAN filter parsing, blocked listing, per-device block/unblock, fresh-token refresh, and post-change verification. |
 | `internal/drivers/tplink.go` | Placeholder driver. All methods return "TP-Link driver not implemented yet". |
 
 ## Driver contract
@@ -91,7 +93,7 @@ If you add a command to the CLI, update `printHelp` in `main.go` and the dispatc
 - Per-device block: resolves target (MAC, IP, hostname, or alias) to a normalized MAC, adds a LAN entry and one WLAN entry per SSID via `add.cgi`, skips entries that already exist, and verifies all entries are present afterward. Unblock deletes only entries matching that MAC and verifies none remain. Both prompt for confirmation; `block --yes` skips its prompt.
 - Blocked list: `blocked` reads the LAN and WLAN filter pages and reports each entry with network, SSID, MAC, and name; it is read-only.
 - HTTP errors: `getRandToken`, `fetchHTML`, and `postForm` check for 2xx responses; login fails if no session cookie is stored; restart reports a failed `set.cgi` POST instead of claiming success.
-- Timing: small sleeps between delete requests match how the router admin UI behaves. They are hardware calibration, not accidental padding.
+- Timing: small sleeps between add/delete requests match how the router admin UI behaves. They are hardware calibration, not accidental padding.
 - Redirect handling: the HTTP client uses `http.ErrUseLastResponse` so login redirects do not silently hide a failed auth.
 
 The driver reads router HTML with regexes. That is brittle by nature, but the pages are old embedded admin UIs and a full HTML parser dependency is not worth it for a handful of pages.
@@ -114,11 +116,12 @@ Keep parsing, HTTP transport, and command actions in separate helpers once the f
 - `internal/config/env_test.go`: prefixed keys, legacy Huawei keys, default URL, trailing-slash trim, vendor prefix isolation.
 - `internal/drivers/huawei_test.go`: `httptest` coverage for login token/cookie handling, device parsing, filter delete + verification, and restart error paths.
 - `internal/drivers/huawei_filter_test.go`: token extraction, filter row parsing, blocked list parsing, per-device block/unblock add/delete and verification.
-- `cmd/omnictl/main_test.go`: argument parsing for the `devices` command.
+- `cmd/omnictl/main_test.go`: argument parsing for `devices`, `block`, and `unblock`.
 
 ## Known gaps
 
 - TP-Link driver is only a stub.
+- `blocked` lists filter entries without reading the blacklist/whitelist policy mode; treat it as "blocked" only while the router is in blacklist mode.
 - Huawei targets still share the `HUAWEI_` env prefix. Split it per target before adding a second Huawei model.
 - No JSON output mode yet. Everything prints human-readable text.
 - Credential parsing is simple `key:value` line splitting. Quotes, comments, and export syntax are not handled.

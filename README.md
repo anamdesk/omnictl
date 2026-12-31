@@ -131,10 +131,12 @@ Available commands for `huawei-eg8041v5`:
 
 ```text
 cmd/omnictl/main.go            CLI entrypoint and command dispatch
+cmd/omnictl/args.go            Command argument parsers
+cmd/omnictl/output.go          CLI table output helpers
 internal/config/env.go         .env.local loader and interactive prompt fallback
-internal/drivers/router.go     Device struct and RouterInterface contract
+internal/drivers/router.go     Device, BlockedEntry, and RouterInterface contract
 internal/drivers/huawei.go     Huawei EG8041V5 driver: login, devices, restart
-internal/drivers/huawei_filter.go  Huawei LAN/WLAN filter clearing and verification
+internal/drivers/huawei_filter.go  Huawei LAN/WLAN filter list, block, unblock, and verification
 internal/drivers/tplink.go     TP-Link placeholder driver
 docs/ARCHITECTURE.md           Design notes and how to add a driver
 docs/RELEASING.md              Versioning and release process
@@ -152,7 +154,7 @@ go vet ./...
 make build
 ```
 
-Tests cover env parsing, Huawei page parsing, login, device listing, filter clearing, and restart error handling. If you add parsing or branching logic, add one small test that fails when the logic breaks.
+Tests cover env parsing, CLI argument parsing, Huawei page parsing, login, device listing, blocked listing, per-device block/unblock, filter clearing, and restart error handling. If you add parsing or branching logic, add one small test that fails when the logic breaks.
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the request flow, driver contract, and the steps for adding another router vendor. If you're an AI agent, read [AGENTS.md](AGENTS.md) first.
 
