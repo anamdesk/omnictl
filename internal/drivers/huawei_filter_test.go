@@ -1,7 +1,12 @@
 package drivers
 
 import (
+	"fmt"
+	"io"
+	"net/http"
+	"os"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -30,5 +35,157 @@ func TestFilterDomainsWLAN(t *testing.T) {
 	want := []string{"WlanDomain1"}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("filterDomains = %v, want %v", got, want)
+	}
+}
+
+func renderFilterPage(entries map[string]string, wlan bool) string {
+	html := `<input id="hwonttoken" value="tok">`
+	if wlan {
+		html += `<script>var SSIDBandList = new Array(new stSsidBandInfo("InternetGatewayDevice.LANDevice.1.WLANConfiguration.1","x","y"),new stSsidBandInfo("InternetGatewayDevice.LANDevice.1.WLANConfiguration.5","x","y"),null);</script>`
+		for key, mac := range entries {
+			parts := strings.SplitN(key, "|", 2)
+			escSSID := strings.ReplaceAll(parts[1], "-", `\x2d`)
+			escMAC := strings.ReplaceAll(mac, ":", `\x3a`)
+			html += fmt.Sprintf(`new stMacFilter("%s","%s","dev","%s");`, parts[0], escSSID, escMAC)
+		}
+		return html
+	}
+	for domain, mac := range entries {
+		escMAC := strings.ReplaceAll(mac, ":", `\x3a`)
+		html += fmt.Sprintf(`new stMacFilter("%s","%s","--");`, domain, escMAC)
+	}
+	return html
+}
+
+func TestBlockDeviceAddsLANAndAllWLANSSIDs(t *testing.T) {
+	lanEntries := map[string]string{}
+	wlanEntries := map[string]string{}
+	lanAdds, wlanAdds := 0, 0
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("/html/bbsp/macfilter/macfilter.asp", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, renderFilterPage(lanEntries, false))
+	})
+	mux.HandleFunc("/html/bbsp/macfilter/add.cgi", func(w http.ResponseWriter, r *http.Request) {
+		r.ParseForm()
+		if r.Form.Get("x.X_HW_Token") != "tok" {
+			t.Errorf("unexpected token: %q", r.Form.Get("x.X_HW_Token"))
+		}
+		mac := r.Form.Get("x.SourceMACAddress")
+		if mac != "aa:bb:cc:dd:ee:ff" {
+			t.Errorf("unexpected MAC: %q", mac)
+		}
+		lanEntries["Lan-"+mac] = mac
+		lanAdds++
+	})
+	mux.HandleFunc("/html/bbsp/wlanmacfilter/wlanmacfilter.asp", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, renderFilterPage(wlanEntries, true))
+	})
+	mux.HandleFunc("/html/bbsp/wlanmacfilter/add.cgi", func(w http.ResponseWriter, r *http.Request) {
+		r.ParseForm()
+		if r.Form.Get("x.X_HW_Token") != "tok" {
+			t.Errorf("unexpected token: %q", r.Form.Get("x.X_HW_Token"))
+		}
+		if r.Form.Get("x.Enable") != "1" {
+			t.Errorf("Enable = %q, want 1", r.Form.Get("x.Enable"))
+		}
+		mac := r.Form.Get("x.SourceMACAddress")
+		ssid := r.Form.Get("x.SSIDName")
+		wlanEntries["Wlan-"+ssid+"|"+ssid] = mac
+		wlanAdds++
+	})
+
+	d := newTestDriver(t, mux.ServeHTTP)
+	if err := d.BlockDevice("aa:bb:cc:dd:ee:ff", true); err != nil {
+		t.Fatalf("BlockDevice returned error: %v", err)
+	}
+	if lanAdds != 1 || wlanAdds != 2 {
+		t.Fatalf("adds = lan %d wlan %d, want 1 and 2", lanAdds, wlanAdds)
+	}
+	if err := d.BlockDevice("aa:bb:cc:dd:ee:ff", true); err != nil {
+		t.Fatalf("second BlockDevice returned error: %v", err)
+	}
+	if lanAdds != 1 || wlanAdds != 2 {
+		t.Fatalf("duplicate block changed adds: lan %d wlan %d", lanAdds, wlanAdds)
+	}
+}
+
+func TestBlockDeviceUnknownTarget(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/html/bbsp/common/GetLanUserDevInfo.asp", func(w http.ResponseWriter, r *http.Request) {})
+	d := newTestDriver(t, mux.ServeHTTP)
+	if err := d.BlockDevice("unknown-host", true); err == nil {
+		t.Fatal("BlockDevice succeeded for unknown target")
+	}
+}
+
+func setStdin(t *testing.T, input string) {
+	t.Helper()
+	old := os.Stdin
+	f, err := os.CreateTemp(t.TempDir(), "stdin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.WriteString(input); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.Seek(0, io.SeekStart); err != nil {
+		t.Fatal(err)
+	}
+	os.Stdin = f
+	t.Cleanup(func() {
+		os.Stdin = old
+		f.Close()
+	})
+}
+
+func TestUnblockDeviceDeletesOnlyTargetMAC(t *testing.T) {
+	target := "aa:bb:cc:dd:ee:ff"
+	other := "11:22:33:44:55:66"
+	lanEntries := map[string]string{"LanTarget": target, "LanOther": other}
+	wlanEntries := map[string]string{
+		"WlanTarget|SSID-1": target,
+		"WlanOther|SSID-5":  other,
+	}
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("/html/bbsp/macfilter/macfilter.asp", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, renderFilterPage(lanEntries, false))
+	})
+	mux.HandleFunc("/html/bbsp/macfilter/del.cgi", func(w http.ResponseWriter, r *http.Request) {
+		r.ParseForm()
+		for k := range r.Form {
+			if k != "x.X_HW_Token" {
+				delete(lanEntries, k)
+			}
+		}
+	})
+	mux.HandleFunc("/html/bbsp/wlanmacfilter/wlanmacfilter.asp", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, renderFilterPage(wlanEntries, true))
+	})
+	mux.HandleFunc("/html/bbsp/wlanmacfilter/del.cgi", func(w http.ResponseWriter, r *http.Request) {
+		r.ParseForm()
+		for k := range r.Form {
+			if k == "x.X_HW_Token" || k == "x" || k == "RequestFile" {
+				continue
+			}
+			for key := range wlanEntries {
+				if key == k || strings.HasPrefix(key, k+"|") {
+					delete(wlanEntries, key)
+				}
+			}
+		}
+	})
+
+	setStdin(t, "y\n")
+	d := newTestDriver(t, mux.ServeHTTP)
+	if err := d.UnblockDevice(target); err != nil {
+		t.Fatalf("UnblockDevice returned error: %v", err)
+	}
+	if _, ok := lanEntries["LanTarget"]; ok || len(lanEntries) != 1 {
+		t.Fatalf("LAN entries after unblock = %v", lanEntries)
+	}
+	if _, ok := wlanEntries["WlanTarget|SSID-1"]; ok || len(wlanEntries) != 1 {
+		t.Fatalf("WLAN entries after unblock = %v", wlanEntries)
 	}
 }

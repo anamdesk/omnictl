@@ -35,19 +35,6 @@ func printDrivers() {
 	fmt.Println("The old \"huawei\" name still works as an alias, but prefer the explicit target.")
 }
 
-func parseDevicesArgs(args []string) (bool, error) {
-	onlineOnly := false
-	for _, arg := range args {
-		switch arg {
-		case "--online":
-			onlineOnly = true
-		default:
-			return false, fmt.Errorf("unknown flag for devices: %s", arg)
-		}
-	}
-	return onlineOnly, nil
-}
-
 func printDeviceTable(devs []drivers.Device) {
 	pad := func(s string, n int) string {
 		if len(s) > n {
@@ -88,6 +75,8 @@ Commands:
   version      Show omnictl version
   status       Show router status and device table
   devices      List connected devices (--online to show online only)
+  block        Block a device by MAC, IP, hostname, or alias (--yes skips prompt)
+  unblock      Unblock a device by MAC, IP, hostname, or alias
   unblock-all  Clear all LAN and WLAN blocking rules
   restart      Reboot the router
 
@@ -97,6 +86,8 @@ Examples:
   omnictl connect huawei-eg8041v5 status
   omnictl connect huawei-eg8041v5 devices
   omnictl connect huawei-eg8041v5 devices --online
+  omnictl connect huawei-eg8041v5 block 192.168.18.65 --yes
+  omnictl connect huawei-eg8041v5 unblock 192.168.18.65
   omnictl connect huawei-eg8041v5 unblock-all
   omnictl connect huawei-eg8041v5 restart --yes
 `)
@@ -199,6 +190,26 @@ func main() {
 			os.Exit(1)
 		}
 		printDeviceTable(devs)
+	case "block":
+		target, force, err := parseBlockArgs(extraArgs)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+			os.Exit(1)
+		}
+		if err := router.BlockDevice(target, force); err != nil {
+			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+			os.Exit(1)
+		}
+	case "unblock":
+		target, err := parseTargetArg("unblock", extraArgs)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+			os.Exit(1)
+		}
+		if err := router.UnblockDevice(target); err != nil {
+			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+			os.Exit(1)
+		}
 	case "unblock-all":
 		if err := router.UnblockAll(); err != nil {
 			fmt.Fprintf(os.Stderr, "Error: %v\n", err)

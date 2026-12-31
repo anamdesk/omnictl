@@ -17,7 +17,7 @@ argv
             │    └─ prompt on stdin for missing user/pass
             ├─ pick driver by target name
             ├─ driver.Login()
-            └─ dispatch: status | devices [--online] | unblock-all | restart
+            └─ dispatch: status | devices [--online] | block | unblock | unblock-all | restart
 ```
 
 `main.go` owns argument parsing, target selection, help text, and error-to-exit-code handling. It does not parse router HTML or build endpoint-specific payloads. Those jobs live in the driver.
@@ -76,8 +76,8 @@ Current CLI coverage:
 | `ListDevices` | Working | Yes: `devices [--online]` (also used by `status`) |
 | `UnblockAll` | Working | Yes: `unblock-all` |
 | `Restart` | Working | Yes: `restart [--yes]` |
-| `BlockDevice` | Not ported yet | No |
-| `UnblockDevice` | Not ported yet | No |
+| `BlockDevice` | Working | Yes: `block <target> [--yes]` |
+| `UnblockDevice` | Working | Yes: `unblock <target>` |
 
 If you add a command to the CLI, update `printHelp` in `main.go` and the dispatch switch. If you add a method to the interface, update every driver or the build breaks. That is deliberate.
 
@@ -86,6 +86,7 @@ If you add a command to the CLI, update `printHelp` in `main.go` and the dispatc
 - Login flow: fetch `/asp/GetRandCount.asp` for a token, base64-encode the password, POST to `/login.cgi` with `x.X_HW_Token`, then keep the session cookie jar.
 - Device list: POST to `/html/bbsp/common/GetLanUserDevInfo.asp`, unescape the router's `\x2e` / `\x3a` / `\x2d` / `\x20` sequences, then pull `new USERDevice(...)` rows with a regex.
 - Blocking entries: `unblock-all` reads `/html/bbsp/macfilter/macfilter.asp` and the WLAN filter page, grabs a fresh `hwonttoken` before each delete, deletes each entry through the matching `del.cgi` endpoint, then refetches the page and fails if any entries remain.
+- Per-device block: resolves target (MAC, IP, hostname, or alias) to a normalized MAC, adds a LAN entry and one WLAN entry per SSID via `add.cgi`, skips entries that already exist, and verifies all entries are present afterward. Unblock deletes only entries matching that MAC and verifies none remain. Both prompt for confirmation; `block --yes` skips its prompt.
 - HTTP errors: `getRandToken`, `fetchHTML`, and `postForm` check for 2xx responses; login fails if no session cookie is stored; restart reports a failed `set.cgi` POST instead of claiming success.
 - Timing: small sleeps between delete requests match how the router admin UI behaves. They are hardware calibration, not accidental padding.
 - Redirect handling: the HTTP client uses `http.ErrUseLastResponse` so login redirects do not silently hide a failed auth.
@@ -109,12 +110,11 @@ Keep parsing, HTTP transport, and command actions in separate helpers once the f
 
 - `internal/config/env_test.go`: prefixed keys, legacy Huawei keys, default URL, trailing-slash trim, vendor prefix isolation.
 - `internal/drivers/huawei_test.go`: `httptest` coverage for login token/cookie handling, device parsing, filter delete + verification, and restart error paths.
-- `internal/drivers/huawei_filter_test.go`: token extraction and filter row parsing.
+- `internal/drivers/huawei_filter_test.go`: token extraction, filter row parsing, per-device block/unblock add/delete and verification.
 - `cmd/omnictl/main_test.go`: argument parsing for the `devices` command.
 
 ## Known gaps
 
-- `block` and `unblock` are in the interface but not ported to the Huawei driver or CLI.
 - TP-Link driver is only a stub.
 - Huawei targets still share the `HUAWEI_` env prefix. Split it per target before adding a second Huawei model.
 - No JSON output mode yet. Everything prints human-readable text.

@@ -5,6 +5,7 @@ A tiny Go CLI for poking at your router from the terminal. Right now it speaks H
 ## What it can do
 
 - List devices connected to the router, with IP, MAC, port, and online status.
+- Block a device across LAN and WLAN MAC filters, or unblock it again.
 - Clear all LAN and WLAN MAC filter entries with `unblock-all`.
 - Reboot the router without wiping its config.
 - Load credentials from a local env file, or ask for them when something is missing.
@@ -82,6 +83,8 @@ Keep `.env.local` out of git. The repo's `.gitignore` already ignores it.
 ./omnictl connect huawei-eg8041v5 status
 ./omnictl connect huawei-eg8041v5 devices
 ./omnictl connect huawei-eg8041v5 devices --online
+./omnictl connect huawei-eg8041v5 block 192.168.18.65 --yes
+./omnictl connect huawei-eg8041v5 unblock 192.168.18.65
 ./omnictl connect huawei-eg8041v5 unblock-all
 ./omnictl connect huawei-eg8041v5 restart        # asks for confirmation
 ./omnictl connect huawei-eg8041v5 restart --yes  # skips the prompt
@@ -114,10 +117,12 @@ Available commands for `huawei-eg8041v5`:
 | --- | --- |
 | `status` | Logs in and prints the connected device table. |
 | `devices` | Lists connected devices; add `--online` to show online devices only. |
+| `block` | Adds LAN and WLAN MAC filter entries for a device. Target can be MAC, IP, hostname, or alias; add `--yes` to skip the prompt. |
+| `unblock` | Removes matching LAN and WLAN MAC filter entries for a device. Target can be MAC, IP, hostname, or alias. |
 | `unblock-all` | Removes every LAN and WLAN MAC filter entry. |
 | `restart` | Sends a reboot command. Add `--yes` to skip the prompt. |
 
-`status` is read-only. `unblock-all` and `restart` change the router, so use them on purpose.
+`status` and `devices` are read-only. `block`, `unblock`, `unblock-all`, and `restart` change the router, so use them on purpose.
 
 ## Project layout
 

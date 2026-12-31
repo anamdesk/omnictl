@@ -216,14 +216,6 @@ func (h *HuaweiDriver) GetStatus() error {
 	return nil
 }
 
-func (h *HuaweiDriver) BlockDevice(target string, force bool) error {
-	return fmt.Errorf("block command not fully ported in modular driver yet, use unblock-all or status")
-}
-
-func (h *HuaweiDriver) UnblockDevice(target string) error {
-	return fmt.Errorf("unblock command not fully ported in modular driver yet")
-}
-
 func (h *HuaweiDriver) Restart(yes bool) error {
 	html, err := h.fetchHTML("/html/ssmp/reset/reset.asp")
 	if err != nil {
