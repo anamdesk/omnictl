@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-31
+
+### Added
+
+- `block <target> [--yes]` and `unblock <target>` commands for the Huawei EG8041V5 driver.
+- Device targets can be matched by MAC, IP, hostname, or alias.
+- Blocking adds verified LAN and per-SSID WLAN MAC filter entries and skips duplicates; unblocking deletes only the matching MAC.
+- Unit tests for per-device block/unblock flows and their argument parsing.
+
 ## [0.2.0] - 2026-12-31
 
 ### Added
@@ -40,7 +49,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - GitHub Actions CI and release workflows.
 - Cross-platform release archives for macOS, Linux, and Windows (amd64 and arm64).
 
-[Unreleased]: https://github.com/anamdesk/omnictl/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/anamdesk/omnictl/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/anamdesk/omnictl/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/anamdesk/omnictl/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/anamdesk/omnictl/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/anamdesk/omnictl/releases/tag/v0.1.0
