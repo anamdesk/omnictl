@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-31
+
+### Added
+
+- `devices` command for the Huawei EG8041V5 driver to list connected devices, with `--online` to show online devices only.
+- Unit tests for `devices` argument parsing.
+
 ## [0.1.1] - 2026-12-29
 
 ### Fixed
@@ -33,6 +40,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - GitHub Actions CI and release workflows.
 - Cross-platform release archives for macOS, Linux, and Windows (amd64 and arm64).
 
-[Unreleased]: https://github.com/anamdesk/omnictl/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/anamdesk/omnictl/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/anamdesk/omnictl/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/anamdesk/omnictl/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/anamdesk/omnictl/releases/tag/v0.1.0
