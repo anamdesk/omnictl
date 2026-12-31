@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-31
+
+### Changed
+
+- Updated README, architecture docs, and AGENTS map for `devices`, `blocked`, `block`, and `unblock`, the new CLI helper files, and test coverage.
+- Documented that `blocked` lists filter entries without checking blacklist/whitelist mode.
+
 ## [0.4.0] - 2026-12-31
 
 ### Added
@@ -62,7 +69,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - GitHub Actions CI and release workflows.
 - Cross-platform release archives for macOS, Linux, and Windows (amd64 and arm64).
 
-[Unreleased]: https://github.com/anamdesk/omnictl/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/anamdesk/omnictl/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/anamdesk/omnictl/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/anamdesk/omnictl/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/anamdesk/omnictl/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/anamdesk/omnictl/compare/v0.2.0...v0.3.0
